@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>sonic0 POW CLI</title>
+<style>
+body { font-family:'Courier New', monospace; background:#0a0a0a; color:#eee; padding:20px; }
+h1 { color:#fff; }
+button, span { cursor:pointer; color:#eee; text-decoration:underline; margin:2px; }
+#terminal { white-space: pre-line; border:1px solid #555; padding:10px; margin-top:10px; }
+#social { margin-top:10px; }
+#social a { margin-right:20px; color:#eee; text-decoration:underline; }
+</style>
+</head>
+<body>
+<h1>sonic0 POW</h1>
+<div id="terminal"></div>
+<button onclick="generateInviteLink()">Generate Invite Link</button>
+<div id="social">
+<a href=" " target="_blank">X</a >
+<a href="https://t.me/HUBA886" target="_blank">TG</a >
+<a href="https://zora.co/@sonic1" target="_blank">Zora</a >
+</div>
+
+<script>
+// --- 用户数据管理 ---
+let urlParams = new URLSearchParams(window.location.search);
+let referrer = urlParams.get('ref'); // 邀请来源
+let localData = JSON.parse(localStorage.getItem('sonic0User')) || {};
+let username = localData.username || prompt("Enter your custom name:","Player");
+let wallet = localData.wallet || '';
+let basePower = 10; // 每分钟10 Sonic0
+let bonusPower = localData.bonusPower || 0; // 邀请加算力
+let minedPoints = localData.minedPoints || 0;
+let inviteCount = localData.inviteCount || 0;
+let teamMembers = localData.teamMembers || [username];
+let miningActive = false;
+
+// 保存本地数据函数
+function saveData(){
+  localStorage.setItem('sonic0User', JSON.stringify({
+    username, wallet, basePower, bonusPower, minedPoints, inviteCount, teamMembers
+  }));
+}
+
+// --- 挂机积分逻辑 ---
+setInterval(()=>{
+  if(miningActive){
+    minedPoints += (basePower + bonusPower)/60; // 每秒累积
+    updateTerminal();
+    saveData();
+  }
+},1000);
+
+// --- 更新终端显示 ---
+function updateTerminal(){
+  document.getElementById("terminal").innerText =
+`sonic0 POW - ${username}
+
+Wallet: ${wallet || 'Not bound'}
+Current Power: ${basePower + bonusPower} Sonic0/min
+Mined: ${Math.floor(minedPoints)} Sonic0
+Invited Friends: ${inviteCount}  (每邀请好友 +5 Sonic0/min)
+
+Team Members:
+${teamMembers.join('\n')}
+
+Commands:
+[1] Bind Wallet
+[2] Invite Friend
+[3] View Team
+
+$Sonic1 Contract: 0x0ad828c8a5984409acc6b52deaa2445e0b5cceaf
+Note: Phase 4 allows converting mined $Sonic0 into $Sonic1 proportionally
+
+Mining: ${miningActive ? 'Active' : 'Paused'}`;
+}
+
+// --- 功能函数 ---
+function bindWallet(){ 
+  wallet = prompt('Enter Wallet Address:',''); 
+  if(wallet) miningActive = true; // 绑定钱包后开启挖矿
+  saveData();
+  updateTerminal();
+}
+
+function inviteFriend(){ 
+  if(!miningActive){ alert('Bind wallet first to start mining!'); return; }
+  inviteCount += 1;
+  bonusPower = inviteCount*5; // 每邀请1好友加5 Sonic0/min
+  let friendName = prompt('Enter Friend Name:','Friend'+inviteCount);
+  teamMembers.push(friendName);
+  alert(`Invite successful! Bonus Power +5 Sonic0/min\n${friendName} joined your team.`);
+  saveData();
+  updateTerminal();
+}
+
+function viewTeam(){ 
+  alert('Team Members:\n'+teamMembers.join('\n'));
+}
+
+// --- 生成邀请链接 ---
+function generateInviteLink(){
+  if(!wallet){ alert('Bind wallet first to generate invite link!'); return; }
+  let link = window.location.href.split('?')[0] + '?ref=' + encodeURIComponent(wallet);
+  navigator.clipboard.writeText(link).then(()=>{
+    alert('Invite link copied to clipboard:\n' + link);
+  });
+}
+
+// --- 键盘操作 ---
+document.addEventListener('keydown', e=>{
+  if(e.key==='1') bindWallet();
+  if(e.key==='2') inviteFriend();
+  if(e.key==='3') viewTeam();
+});
+
+// --- 点击操作（移动端） ---
+document.addEventListener('click', e=>{
+  let cmd = prompt("Enter command number (1-3)","");
+  if(cmd==='1') bindWallet();
+  if(cmd==='2') inviteFriend();
+  if(cmd==='3') viewTeam();
+});
+
+// --- 自动识别邀请来源 ---
+if(referrer){
+  inviteCount += 1;
+  bonusPower = inviteCount*5;
+  teamMembers.push(`Friend_from_${referrer}`);
+  alert(`You were invited by ${referrer}! Bonus Power +5 Sonic0/min`);
+}
+
+updateTerminal();
+saveData();
+</script>
+</body>
+</html>
